@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DLUXE | Comparador de Nómina y Asistencia</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+        }
+        
+        :root {
+            --primary-color: #4361ee;
+            --primary-dark: #3a56d4;
+            --secondary-color: #7209b7;
+            --success-color: #4cc9f0;
+            --danger-color: #f72585;
+            --warning-color: #f8961e;
+            --dark-color: #1a1a2e;
+            --light-color: #f8f9fa;
+            --gray-color: #6c757d;
+            --border-color: #e0e0e0;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            --radius: 12px;
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+            color: var(--dark-color);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        /* Login Screen */
+        .login-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 90vh;
+        }
+        
+        .login-card {
+            background-color: white;
+            border-radius: var(--radius);
+            padding: 50px;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+            color: var(--primary-color);
+        }
+        
+        .logo i {
+            font-size: 2.5rem;
+            margin-right: 15px;
+        }
+        
+        .logo h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .login-card h2 {
+            margin-bottom: 10px;
+            color: var(--dark-color);
+            font-weight: 600;
+        }
+        
+        .login-card p {
+            color: var(--gray-color);
+            margin-bottom: 30px;
+        }
+        
+        .password-container {
+            position: relative;
+            margin-bottom: 25px;
+        }
+        
+        .password-container input {
+            width: 100%;
+            padding: 16px 50px 16px 20px;
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius);
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+        
+        .password-container input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+        }
+        
+        .toggle-password {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--gray-color);
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+        
+        .login-btn {
+            width: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: var(--radius);
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-bottom: 20px;
+        }
+        
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(67, 97, 238, 0.3);
+        }
+        
+        .error-message {
+            color: var(--danger-color);
+            margin-top: 15px;
+            display: none;
+            font-size: 0.9rem;
+        }
+        
+        .error-message.show {
+            display: block;
+            animation: shake 0.5s;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+        
+        /* Main Application */
+        .app-container {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .app-container.active {
+            display: block;
+            opacity: 1;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 25px 0;
+            margin-bottom: 30px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .app-header {
+            display: flex;
+            align-items: center;
+        }
+        
+        .app-header i {
+            font-size: 2rem;
+            color: var(--primary-color);
+            margin-right: 15px;
+        }
+        
+        .app-header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--dark-color);
+        }
+        
+        .app-header span {
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .logout-btn {
+            background-color: white;
+            color: var(--danger-color);
+            border: 2px solid var(--danger-color);
+            padding: 10px 25px;
+            border-radius: var(--radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .logout-btn:hover {
+            background-color: var(--danger-color);
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .dashboard-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        .dashboard-card {
+            background-color: white;
+            border-radius: var(--radius);
+            padding: 30px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            border-top: 5px solid var(--primary-color);
+        }
+        
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        }
+        
+        .dashboard-card h3 {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            color: var(--dark-color);
+            font-size: 1.3rem;
+        }
+        
+        .dashboard-card h3 i {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+        }
+        
+        .file-input-container {
+            border: 2px dashed var(--border-color);
+            border-radius: var(--radius);
+            padding: 40px 20px;
+            text-align: center;
+            transition: var(--transition);
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        
+        .file-input-container:hover, .file-input-container.dragover {
+            border-color: var(--primary-color);
+            background-color: rgba(67, 97, 238, 0.03);
+        }
+        
+        .file-input-container i {
+            font-size: 3rem;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+        }
+        
+        .file-input-container h4 {
+            margin-bottom: 10px;
+            color: var(--dark-color);
+        }
+        
+        .file-input-container p {
+            color: var(--gray-color);
+            margin-bottom: 20px;
+        }
+        
+        .file-select-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: var(--radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .file-select-btn:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+        
+        .file-info {
+            background-color: rgba(67, 97, 238, 0.05);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .file-info.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .file-info p {
+            margin-bottom: 8px;
+            color: var(--dark-color);
+        }
+        
+        .file-info strong {
+            color: var(--primary-color);
+        }
+        
+        .process-section {
+            text-align: center;
+            margin: 40px 0;
+        }
+        
+        .process-btn {
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            padding: 18px 40px;
+            border-radius: var(--radius);
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 8px 25px rgba(67, 97, 238, 0.3);
+        }
+        
+        .process-btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(67, 97, 238, 0.4);
+        }
+        
+        .process-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 40px 0;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .spinner {
+            border: 5px solid rgba(67, 97, 238, 0.1);
+            border-top: 5px solid var(--primary-color);
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Results Section */
+        .results-section {
+            display: none;
+            animation: fadeIn 0.8s ease;
+        }
+        
+        .results-section.active {
+            display: block;
+        }
+        
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        
+        .results-header h2 {
+            font-size: 1.8rem;
+            color: var(--dark-color);
+        }
+        
+        .export-btn {
+            background: linear-gradient(90deg, var(--success-color), #4cc9f0);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: var(--radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .export-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(76, 201, 240, 0.3);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background-color: white;
+            border-radius: var(--radius);
+            padding: 25px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            text-align: center;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-card.nomina {
+            border-top: 5px solid var(--primary-color);
+        }
+        
+        .stat-card.match {
+            border-top: 5px solid var(--success-color);
+        }
+        
+        .stat-card.no-match {
+            border-top: 5px solid var(--warning-color);
+        }
+        
+        .stat-card.duplicate {
+            border-top: 5px solid var(--danger-color);
+        }
+        
+        .stat-card h4 {
+            color: var(--gray-color);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .stat-card.nomina .stat-value {
+            color: var(--primary-color);
+        }
+        
+        .stat-card.match .stat-value {
+            color: var(--success-color);
+        }
+        
+        .stat-card.no-match .stat-value {
+            color: var(--warning-color);
+        }
+        
+        .stat-card.duplicate .stat-value {
+            color: var(--danger-color);
+        }
+        
+        .alert-card {
+            background-color: rgba(248, 150, 30, 0.1);
+            border-left: 5px solid var(--warning-color);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 30px;
+            display: none;
+        }
+        
+        .alert-card.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .alert-card h4 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            color: var(--warning-color);
+        }
+        
+        .alert-card.duplicate-alert {
+            background-color: rgba(247, 37, 133, 0.1);
+            border-left: 5px solid var(--danger-color);
+        }
+        
+        .alert-card.duplicate-alert h4 {
+            color: var(--danger-color);
+        }
+        
+        .duplicate-list {
+            margin-left: 20px;
+            margin-top: 10px;
+            color: var(--dark-color);
+        }
+        
+        .results-table-container {
+            background-color: white;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            margin-top: 30px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        thead {
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+        
+        th {
+            padding: 18px 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        
+        th.nomina-header {
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+        
+        th.asistencia-header {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        tbody tr {
+            border-bottom: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+        
+        tbody tr:hover {
+            background-color: rgba(67, 97, 238, 0.03);
+        }
+        
+        tbody tr.duplicate-row {
+            background-color: rgba(247, 37, 133, 0.05);
+            border-left: 4px solid var(--danger-color);
+        }
+        
+        tbody tr.match-row {
+            background-color: rgba(76, 201, 240, 0.05);
+        }
+        
+        td {
+            padding: 16px 15px;
+            color: var(--dark-color);
+        }
+        
+        .duplicate-badge {
+            background-color: var(--danger-color);
+            color: white;
+            font-size: 0.7rem;
+            padding: 3px 8px;
+            border-radius: 20px;
+            margin-left: 8px;
+            font-weight: 600;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .status-match {
+            background-color: rgba(76, 201, 240, 0.15);
+            color: var(--success-color);
+        }
+        
+        .status-no-match {
+            background-color: rgba(248, 150, 30, 0.15);
+            color: var(--warning-color);
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 50px;
+            padding-top: 30px;
+            border-top: 1px solid var(--border-color);
+            color: var(--gray-color);
+            font-size: 0.9rem;
+        }
+        
+        .copyright {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        /* Responsive */
+        @media (max-width: 992px) {
+            .dashboard-cards {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .login-card {
+                padding: 30px 20px;
+            }
+            
+            .results-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 20px;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            table {
+                display: block;
+                overflow-x: auto;
+            }
+            
+            th, td {
+                padding: 12px 10px;
+                font-size: 0.85rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .app-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            
+            .logout-btn {
+                align-self: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div class="login-screen" id="login-screen">
+        <div class="login-card">
+            <div class="logo">
+                <i class="fas fa-user-circle"></i>
+                <h1>DLUXE</h1>
+            </div>
+            <h2>Algoritmo NoAs</h2>
+            <p>Comparador de Nómina y Asistencia</p>
+            
+            <div class="password-container">
+                <input type="password" id="password-input" placeholder="Ingrese la contraseña">
+                <button class="toggle-password" id="toggle-password">
+                    <i class="fas fa-eye"></i>
+                </button>
+            </div>
+            
+            <button class="login-btn" id="login-btn">
+                <i class="fas fa-lock"></i> Acceder al Sistema
+            </button>
+            
+            <div class="error-message" id="error-message">
+                <i class="fas fa-exclamation-circle"></i> Contraseña incorrecta. Intente nuevamente.
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Application -->
+    <div class="container app-container" id="app-container">
+        <header>
+            <div class="app-header">
+                <i class="fas fa-chart-bar"></i>
+                <div>
+                    <h1>Algoritmo <span>NoAs</span></h1>
+                    <p>Análisis de Nómina-Asistencia</p>
+                </div>
+            </div>
+            <button class="logout-btn" id="logout-btn">
+                <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+            </button>
+        </header>
+        
+        <div class="dashboard-cards">
+            <div class="dashboard-card">
+                <h3><i class="fas fa-users"></i> Archivo de Nómina</h3>
+                <p>Seleccione el archivo</p>
+                
+                <div class="file-input-container" id="nomina-drop-area">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <h4>Arrastre o suelte el archivo</h4>
+                    <p></p>
+                    <button class="file-select-btn" id="nomina-btn">Seleccionar Archivo</button>
+                </div>
+                
+                <div class="file-info" id="nomina-info">
+                    <p><strong>Archivo:</strong> <span id="nomina-name">nombre_archivo.xlsx</span></p>
+                    <p><strong>Registros extraídos:</strong> <span id="nomina-count">0</span></p>
+                    <p><strong>Nombres únicos:</strong> <span id="nomina-unique">0</span></p>
+                    <p><strong>Duplicados detectados:</strong> <span id="nomina-duplicates">0</span></p>
+                </div>
+                
+                <input type="file" id="nomina-file" accept=".xlsx,.xls">
+            </div>
+            
+            <div class="dashboard-card">
+                <h3><i class="fas fa-calendar-check"></i> Archivo de Asistencia</h3>
+                <p>Seleccione el archivo</p>
+                
+                <div class="file-input-container" id="asistencia-drop-area">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <h4>Arrastre o suelte el archivo</h4>
+                    <p></p>
+                    <button class="file-select-btn" id="asistencia-btn">Seleccionar Archivo</button>
+                </div>
+                
+                <div class="file-info" id="asistencia-info">
+                    <p><strong>Archivo:</strong> <span id="asistencia-name">nombre_archivo.xlsx</span></p>
+                    <p><strong>Registros extraídos:</strong> <span id="asistencia-count">0</span></p>
+                </div>
+                
+                <input type="file" id="asistencia-file" accept=".xlsx,.xls">
+            </div>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Procesando archivos, por favor espere...</p>
+        </div>
+        
+        <div class="process-section">
+            <button class="process-btn" id="process-btn" disabled>
+                <i class="fas fa-cogs"></i> Procesar Comparación
+            </button>
+        </div>
+        
+        <!-- Results Section -->
+        <div class="results-section" id="results-section">
+            <div class="results-header">
+                <h2><i class="fas fa-chart-bar"></i> Resultados de la Comparación</h2>
+                <button class="export-btn" id="export-btn">
+                    <i class="fas fa-download"></i> Exportar a Excel
+                </button>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card nomina">
+                    <h4>Nómina Total</h4>
+                    <div class="stat-value" id="total-nomina">0</div>
+                    <p id="duplicate-summary">Duplicados: <span id="total-duplicates">0</span></p>
+                </div>
+                
+                <div class="stat-card match">
+                    <h4>Coincidencias Encontradas</h4>
+                    <div class="stat-value" id="total-matches">0</div>
+                    <p>Nombres únicos</p>
+                </div>
+                
+                <div class="stat-card no-match">
+                    <h4>Sin Coincidencia</h4>
+                    <div class="stat-value" id="total-no-matches">0</div>
+                    <p>Nombres únicos</p>
+                </div>
+                
+                <div class="stat-card duplicate">
+                    <h4>Nombres Duplicados</h4>
+                    <div class="stat-value" id="total-nomina-duplicates">0</div>
+                    <p>En archivo de nómina</p>
+                </div>
+            </div>
+            
+            <div class="alert-card duplicate-alert" id="duplicate-alert">
+                <h4><i class="fas fa-exclamation-triangle"></i> Advertencia: Nombres Duplicados Detectados</h4>
+                <p>Se han encontrado <span id="duplicate-count">0</span> nombres duplicados en el archivo de nómina. Los nombres duplicados se marcarán en color rojo en la tabla de resultados.</p>
+                <ul class="duplicate-list" id="duplicate-list"></ul>
+            </div>
+            
+            <div class="results-table-container">
+                <table id="results-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th class="nomina-header">Columna J (Nómina)</th>
+                            <th class="nomina-header">Columna K (Nómina)</th>
+                            <th class="nomina-header">Nombre (Nómina)</th>
+                            <th class="asistencia-header">E</th>
+                            <th class="asistencia-header">F</th>
+                            <th class="asistencia-header">G</th>
+                            <th class="asistencia-header">H</th>
+                            <th class="asistencia-header">I</th>
+                            <th class="asistencia-header">J</th>
+                            <th class="asistencia-header">K</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-body">
+                        <!-- Los resultados se insertarán aquí -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Algoritmo NoAs | Análisis de Nómina-Asistencia</p>
+            <div class="copyright">
+                <i class="far fa-copyright"></i>
+                <span>Todos los derechos reservados.</span>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Variables globales
+        let nominaData = [];
+        let asistenciaData = {};
+        let resultsData = [];
+        let duplicateNames = {};
+        let duplicateCount = 0;
+        const PASSWORD = "dluxe/";
+        
+        // Función para aplicar el formato especial a los datos de asistencia (MODIFICADA)
+        function aplicarFormatoAsistencia(data) {
+            return data.map(row => {
+                // Solo procesar filas con datos
+                if (!row || row.length === 0) return row;
+                
+                // Crear una copia de la fila para no modificar el original directamente
+                const nuevaFila = [...row];
+                
+                // Primera pasada: verificar condiciones y aplicar F por defecto
+                let tieneContenidoEnFila = false;
+                let asignamosFPorDefecto = false;
+                
+                // Verificar si hay contenido en la fila (columnas E-K)
+                for (let i = 4; i <= 10 && i < nuevaFila.length; i++) {
+                    const celda = nuevaFila[i];
+                    const celdaStr = celda !== undefined && celda !== null ? celda.toString().trim() : '';
+                    if (celdaStr.length > 0) {
+                        tieneContenidoEnFila = true;
+                        break;
+                    }
+                }
+                
+                // Si hay contenido en la fila, asignar F a celdas vacías
+                if (tieneContenidoEnFila) {
+                    for (let i = 4; i <= 10 && i < nuevaFila.length; i++) {
+                        let celda = nuevaFila[i];
+                        let celdaStr = celda !== undefined && celda !== null ? celda.toString().trim() : '';
+                        
+                        // Si la celda está vacía, asignar F por defecto
+                        if (celdaStr === '') {
+                            nuevaFila[i] = 'F';
+                            asignamosFPorDefecto = true;
+                        }
+                    }
+                }
+                
+                // Segunda pasada: aplicar punto a las D según condiciones
+                // Verificar si hay F en la fila (incluyendo las que acabamos de asignar)
+                let tieneF = false;
+                for (let i = 4; i <= 10 && i < nuevaFila.length; i++) {
+                    const celda = nuevaFila[i];
+                    if (celda !== undefined && celda !== null) {
+                        const celdaStr = celda.toString().trim();
+                        if (celdaStr.includes('F')) {
+                            tieneF = true;
+                            break;
+                        }
+                    }
+                }
+                
+                // Aplicar punto a las D si:
+                // 1. Hay F en la fila (incluyendo las asignadas por defecto), o
+                // 2. Se asignó F por defecto en esta pasada
+                const debeAplicarPunto = tieneF || asignamosFPorDefecto;
+                
+                if (debeAplicarPunto) {
+                    for (let i = 4; i <= 10 && i < nuevaFila.length; i++) {
+                        let celda = nuevaFila[i];
+                        let celdaStr = celda !== undefined && celda !== null ? celda.toString().trim() : '';
+                        
+                        // Si la celda contiene D, convertir D a D.
+                        if (celdaStr.includes('D')) {
+                            celdaStr = celdaStr.replace(/D/g, 'D.');
+                            nuevaFila[i] = celdaStr;
+                        }
+                    }
+                }
+                
+                return nuevaFila;
+            });
+        }
+        
+        // Elementos del DOM
+        const loginScreen = document.getElementById('login-screen');
+        const appContainer = document.getElementById('app-container');
+        const passwordInput = document.getElementById('password-input');
+        const loginBtn = document.getElementById('login-btn');
+        const togglePasswordBtn = document.getElementById('toggle-password');
+        const errorMessage = document.getElementById('error-message');
+        const logoutBtn = document.getElementById('logout-btn');
+        
+        const nominaFileInput = document.getElementById('nomina-file');
+        const asistenciaFileInput = document.getElementById('asistencia-file');
+        const nominaSelectBtn = document.getElementById('nomina-btn');
+        const asistenciaSelectBtn = document.getElementById('asistencia-btn');
+        const processBtn = document.getElementById('process-btn');
+        const exportBtn = document.getElementById('export-btn');
+        const loadingElement = document.getElementById('loading');
+        const resultsSection = document.getElementById('results-section');
+        const duplicateAlert = document.getElementById('duplicate-alert');
+        const duplicateList = document.getElementById('duplicate-list');
+        
+        // Configurar eventos de autenticación
+        loginBtn.addEventListener('click', handleLogin);
+        togglePasswordBtn.addEventListener('click', togglePasswordVisibility);
+        passwordInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                handleLogin();
+            }
+        });
+        logoutBtn.addEventListener('click', handleLogout);
+        
+        // Configurar eventos de carga de archivos
+        nominaSelectBtn.addEventListener('click', () => nominaFileInput.click());
+        asistenciaSelectBtn.addEventListener('click', () => asistenciaFileInput.click());
+        
+        // Configurar eventos para arrastrar y soltar
+        setupDragAndDrop('nomina-drop-area', nominaFileInput, handleNominaFile);
+        setupDragAndDrop('asistencia-drop-area', asistenciaFileInput, handleAsistenciaFile);
+        
+        // Configurar eventos para selección de archivos
+        nominaFileInput.addEventListener('change', (e) => handleNominaFile(e.target.files[0]));
+        asistenciaFileInput.addEventListener('change', (e) => handleAsistenciaFile(e.target.files[0]));
+        
+        // Configurar evento para procesar
+        processBtn.addEventListener('click', processFiles);
+        
+        // Configurar evento para exportar
+        exportBtn.addEventListener('click', exportToExcel);
+        
+        // Función para manejar el login
+        function handleLogin() {
+            const enteredPassword = passwordInput.value.trim();
+            
+            if (enteredPassword === PASSWORD) {
+                // Login exitoso
+                loginScreen.style.display = 'none';
+                appContainer.classList.add('active');
+                passwordInput.value = '';
+                errorMessage.classList.remove('show');
+                
+                // Mostrar mensaje de bienvenida
+                setTimeout(() => {
+                    alrt(" ");
+                }, 300);
+            } else {
+                // Login fallido
+                errorMessage.classList.add('show');
+                passwordInput.value = '';
+                passwordInput.focus();
+                
+                // Efecto de shake en el input
+                passwordInput.style.animation = 'shake 0.5s';
+                setTimeout(() => {
+                    passwordInput.style.animation = '';
+                }, 500);
+            }
+        }
+        
+        // Función para mostrar/ocultar contraseña
+        function togglePasswordVisibility() {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            
+            // Cambiar ícono
+            const icon = togglePasswordBtn.querySelector('i');
+            icon.className = type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
+        }
+        
+        // Función para manejar el logout
+        function handleLogout() {
+            if (confirm("¿Está seguro que desea cerrar sesión?")) {
+                appContainer.classList.remove('active');
+                loginScreen.style.display = 'flex';
+                passwordInput.focus();
+                
+                // Limpiar datos
+                resetApplication();
+            }
+        }
+        
+        // Función para resetear la aplicación
+        function resetApplication() {
+            nominaData = [];
+            asistenciaData = {};
+            resultsData = [];
+            duplicateNames = {};
+            duplicateCount = 0;
+            
+            // Resetear UI
+            document.getElementById('nomina-info').classList.remove('active');
+            document.getElementById('asistencia-info').classList.remove('active');
+            resultsSection.classList.remove('active');
+            duplicateAlert.classList.remove('active');
+            processBtn.disabled = true;
+        }
+        
+        // Función para configurar arrastrar y soltar
+        function setupDragAndDrop(dropAreaId, fileInput, handler) {
+            const dropArea = document.getElementById(dropAreaId);
+            
+            dropArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropArea.classList.add('dragover');
+            });
+            
+            dropArea.addEventListener('dragleave', () => {
+                dropArea.classList.remove('dragover');
+            });
+            
+            dropArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropArea.classList.remove('dragover');
+                
+                if (e.dataTransfer.files.length) {
+                    handler(e.dataTransfer.files[0]);
+                }
+            });
+        }
+        
+        // Función para detectar nombres duplicados
+        function detectDuplicates(nominaData) {
+            const nameCount = {};
+            const duplicates = {};
+            
+            // Contar ocurrencias de cada nombre
+            nominaData.forEach(item => {
+                const nombre = item.nombre;
+                if (nameCount[nombre]) {
+                    nameCount[nombre]++;
+                } else {
+                    nameCount[nombre] = 1;
+                }
+            });
+            
+            // Filtrar solo los que aparecen más de una vez
+            for (const [nombre, count] of Object.entries(nameCount)) {
+                if (count > 1) {
+                    duplicates[nombre] = count;
+                }
+            }
+            
+            return duplicates;
+        }
+        
+        // Manejar archivo de nómina
+        function handleNominaFile(file) {
+            if (!file) return;
+            
+            const validTypes = [
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'application/vnd.ms-excel'
+            ];
+            
+            if (!validTypes.includes(file.type) && !file.name.match(/\.(xlsx|xls)$/)) {
+                alert('Por favor, seleccione un archivo Excel válido (.xlsx o .xls)');
+                return;
+            }
+            
+            document.getElementById('nomina-name').textContent = file.name;
+            document.getElementById('nomina-info').classList.add('active');
+            
+            // Leer el archivo Excel
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    
+                    // Obtener la primera hoja
+                    const sheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[sheetName];
+                    
+                    // Convertir a JSON
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1});
+                    
+                    // Extraer datos de las columnas J (índice 9), K (índice 10) y L (índice 11) desde la fila 18 (índice 17)
+                    nominaData = [];
+                    
+                    for (let i = 17; i < jsonData.length; i++) {
+                        if (jsonData[i] && jsonData[i][11] !== undefined && jsonData[i][11] !== null && jsonData[i][11].toString().trim() !== '') {
+                            const columnaJ = jsonData[i][9] !== undefined ? jsonData[i][9] : '';
+                            const columnaK = jsonData[i][10] !== undefined ? jsonData[i][10] : '';
+                            const nombre = jsonData[i][11].toString().trim();
+                            
+                            nominaData.push({
+                                columnaJ: columnaJ,
+                                columnaK: columnaK,
+                                nombre: nombre,
+                                rowIndex: i + 1 // +1 porque Excel empieza en 1, no en 0
+                            });
+                        }
+                    }
+                    
+                    // Detectar duplicados
+                    duplicateNames = detectDuplicates(nominaData);
+                    duplicateCount = Object.keys(duplicateNames).length;
+                    
+                    // Calcular nombres únicos
+                    const uniqueNames = new Set(nominaData.map(item => item.nombre));
+                    
+                    document.getElementById('nomina-count').textContent = nominaData.length;
+                    document.getElementById('nomina-unique').textContent = uniqueNames.size;
+                    document.getElementById('nomina-duplicates').textContent = duplicateCount;
+                    
+                    // Mostrar alerta de duplicados si existen
+                    if (duplicateCount > 0) {
+                        duplicateAlert.classList.add('active');
+                        document.getElementById('duplicate-count').textContent = duplicateCount;
+                        
+                        // Limpiar lista anterior
+                        duplicateList.innerHTML = '';
+                        
+                        // Agregar cada nombre duplicado a la lista (máximo 5)
+                        let count = 0;
+                        for (const [nombre, freq] of Object.entries(duplicateNames)) {
+                            if (count >= 5) {
+                                const li = document.createElement('li');
+                                li.textContent = `... y ${duplicateCount - 5} más`;
+                                duplicateList.appendChild(li);
+                                break;
+                            }
+                            
+                            const li = document.createElement('li');
+                            li.textContent = `${nombre} (${freq} veces)`;
+                                duplicateList.appendChild(li);
+                            count++;
+                        }
+                    } else {
+                        duplicateAlert.classList.remove('active');
+                    }
+                    
+                    checkFilesReady();
+                } catch (error) {
+                    console.error('Error al procesar el archivo de nómina:', error);
+                    alert('Error al procesar el archivo de nómina. Por favor, verifique que el archivo tenga el formato correcto.');
+                }
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+        
+        // Manejar archivo de asistencia
+        function handleAsistenciaFile(file) {
+            if (!file) return;
+            
+            const validTypes = [
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'application/vnd.ms-excel'
+            ];
+            
+            if (!validTypes.includes(file.type) && !file.name.match(/\.(xlsx|xls)$/)) {
+                alert('Por favor, seleccione un archivo Excel válido (.xlsx o .xls)');
+                return;
+            }
+            
+            document.getElementById('asistencia-name').textContent = file.name;
+            document.getElementById('asistencia-info').classList.add('active');
+            
+            // Leer el archivo Excel
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    
+                    // Obtener la primera hoja
+                    const sheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[sheetName];
+                    
+                    // Convertir a JSON
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1});
+                    
+                    // APLICAR FORMATO ESPECIAL A LOS DATOS DE ASISTENCIA
+                    const formattedData = aplicarFormatoAsistencia(jsonData);
+                    
+                    // Extraer datos: columna D (índice 3) desde fila 1 y columnas E-K (índices 4-10)
+                    asistenciaData = {};
+                    
+                    for (let i = 0; i < formattedData.length; i++) {
+                        if (formattedData[i] && formattedData[i][3] !== undefined && formattedData[i][3] !== null && formattedData[i][3].toString().trim() !== '') {
+                            const nombre = formattedData[i][3].toString().trim();
+                            asistenciaData[nombre] = [
+                                formattedData[i][4] !== undefined ? formattedData[i][4] : '',
+                                formattedData[i][5] !== undefined ? formattedData[i][5] : '',
+                                formattedData[i][6] !== undefined ? formattedData[i][6] : '',
+                                formattedData[i][7] !== undefined ? formattedData[i][7] : '',
+                                formattedData[i][8] !== undefined ? formattedData[i][8] : '',
+                                formattedData[i][9] !== undefined ? formattedData[i][9] : '',
+                                formattedData[i][10] !== undefined ? formattedData[i][10] : ''
+                            ];
+                        }
+                    }
+                    
+                    document.getElementById('asistencia-count').textContent = Object.keys(asistenciaData).length;
+                    checkFilesReady();
+                    
+                    // Mostrar mensaje informativo sobre el formato aplicado
+                    console.log("Formato aplicado a los datos de asistencia:");
+                    console.log("1. D -> D. cuando hay F en la misma fila");
+                    console.log("2. Celdas vacías -> F cuando hay contenido en otras columnas");
+                    console.log("3. Cuando se asigna F por defecto, también D -> D.");
+                    
+                } catch (error) {
+                    console.error('Error al procesar el archivo de asistencia:', error);
+                    alert('Error al procesar el archivo de asistencia. Por favor, verifique que el archivo tenga el formato correcto.');
+                }
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+        
+        // Verificar si ambos archivos están listos
+        function checkFilesReady() {
+            if (nominaData.length > 0 && Object.keys(asistenciaData).length > 0) {
+                processBtn.disabled = false;
+            } else {
+                processBtn.disabled = true;
+            }
+        }
+        
+        // Procesar los archivos
+        function processFiles() {
+            if (nominaData.length === 0 || Object.keys(asistenciaData).length === 0) {
+                alert('Por favor, cargue ambos archivos antes de procesar.');
+                return;
+            }
+            
+            loadingElement.classList.add('active');
+            processBtn.disabled = true;
+            
+            // Simular un pequeño retardo para mostrar la animación de carga
+            setTimeout(() => {
+                // Procesar datos
+                resultsData = [];
+                let matches = 0;
+                let noMatches = 0;
+                let uniqueNamesWithMatch = new Set();
+                let uniqueNamesWithoutMatch = new Set();
+                
+                // Recorrer los datos de la nómina en orden
+                for (let i = 0; i < nominaData.length; i++) {
+                    const nominaItem = nominaData[i];
+                    const nombre = nominaItem.nombre;
+                    
+                    let asistenciaInfo = ['', '', '', '', '', '', ''];
+                    let estado = 'No encontrado';
+                    let isDuplicate = duplicateNames.hasOwnProperty(nombre);
+                    
+                    // Buscar coincidencia exacta en asistencia
+                    if (asistenciaData.hasOwnProperty(nombre)) {
+                        asistenciaInfo = asistenciaData[nombre];
+                        estado = 'Encontrado';
+                        matches++;
+                        
+                        // Registrar nombre único con coincidencia
+                        if (!uniqueNamesWithMatch.has(nombre)) {
+                            uniqueNamesWithMatch.add(nombre);
+                        }
+                    } else {
+                        noMatches++;
+                        
+                        // Registrar nombre único sin coincidencia (solo si no es duplicado con match)
+                        if (!isDuplicate || !uniqueNamesWithMatch.has(nombre)) {
+                            uniqueNamesWithoutMatch.add(nombre);
+                        }
+                    }
+                    
+                    resultsData.push({
+                        index: i + 1,
+                        columnaJ: nominaItem.columnaJ,
+                        columnaK: nominaItem.columnaK,
+                        nombre: nombre,
+                        datos: asistenciaInfo,
+                        estado: estado,
+                        esDuplicado: isDuplicate
+                    });
+                }
+                
+                // Mostrar resultados
+                displayResults(matches, noMatches, uniqueNamesWithMatch.size, uniqueNamesWithoutMatch.size);
+                
+                loadingElement.classList.remove('active');
+                resultsSection.classList.add('active');
+                
+                // Desplazarse a la sección de resultados
+                resultsSection.scrollIntoView({ behavior: 'smooth' });
+            }, 800);
+        }
+        
+        // Mostrar resultados en la tabla
+        function displayResults(matches, noMatches, uniqueMatches, uniqueNoMatches) {
+            const resultsBody = document.getElementById('results-body');
+            resultsBody.innerHTML = '';
+            
+            // Calcular estadísticas
+            const totalDuplicates = Object.values(duplicateNames).reduce((sum, count) => sum + (count - 1), 0);
+            
+            // Actualizar estadísticas
+            document.getElementById('total-nomina').textContent = nominaData.length;
+            document.getElementById('total-matches').textContent = uniqueMatches;
+            document.getElementById('total-no-matches').textContent = uniqueNoMatches;
+            document.getElementById('total-duplicates').textContent = totalDuplicates;
+            document.getElementById('total-nomina-duplicates').textContent = duplicateCount;
+            document.getElementById('duplicate-summary').innerHTML = `Duplicados: <strong>${totalDuplicates}</strong>`;
+            
+            // Crear filas de la tabla
+            resultsData.forEach(item => {
+                const row = document.createElement('tr');
+                
+                // Aplicar clases según el estado
+                if (item.esDuplicado) {
+                    row.classList.add('duplicate-row');
+                }
+                
+                if (item.estado === 'Encontrado') {
+                    row.classList.add('match-row');
+                }
+                
+                const nombreCell = item.esDuplicado 
+                    ? `${item.nombre} <span class="duplicate-badge">DUPLICADO</span>` 
+                    : item.nombre;
+                    
+                const estadoBadge = item.estado === 'Encontrado' 
+                    ? `<span class="status-badge status-match">${item.estado}</span>` 
+                    : `<span class="status-badge status-no-match">${item.estado}</span>`;
+                
+                row.innerHTML = `
+                    <td>${item.index}</td>
+                    <td>${item.columnaJ}</td>
+                    <td>${item.columnaK}</td>
+                    <td>${nombreCell}</td>
+                    <td>${item.datos[0]}</td>
+                    <td>${item.datos[1]}</td>
+                    <td>${item.datos[2]}</td>
+                    <td>${item.datos[3]}</td>
+                    <td>${item.datos[4]}</td>
+                    <td>${item.datos[5]}</td>
+                    <td>${item.datos[6]}</td>
+                    <td>${estadoBadge}</td>
+                `;
+                
+                resultsBody.appendChild(row);
+            });
+        }
+        
+        // Exportar a Excel
+        function exportToExcel() {
+            if (resultsData.length === 0) {
+                alert('No hay datos para exportar.');
+                return;
+            }
+            
+            // Crear datos para la hoja de cálculo
+            const exportData = [
+                ['#', 'Columna J (Nómina)', 'Columna K (Nómina)', 'Nombre (Nómina)', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'Estado', '¿Duplicado?']
+            ];
+            
+            resultsData.forEach(item => {
+                exportData.push([
+                    item.index,
+                    item.columnaJ,
+                    item.columnaK,
+                    item.nombre,
+                    item.datos[0],
+                    item.datos[1],
+                    item.datos[2],
+                    item.datos[3],
+                    item.datos[4],
+                    item.datos[5],
+                    item.datos[6],
+                    item.estado,
+                    item.esDuplicado ? 'SÍ' : 'NO'
+                ]);
+            });
+            
+            // Agregar hoja con estadísticas
+            const statsData = [
+                ['ESTADÍSTICAS DE COMPARACIÓN - Algoritmo NoAs'],
+                ['Fecha:', new Date().toLocaleDateString('es-ES', { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                })],
+                [''],
+                ['NÓMINA'],
+                ['Nómina Total:', nominaData.length],
+                ['Nombres únicos en nómina:', new Set(nominaData.map(item => item.nombre)).size],
+                ['Nombres duplicados en nómina:', duplicateCount],
+                ['Total de registros duplicados:', Object.values(duplicateNames).reduce((sum, count) => sum + (count - 1), 0)],
+                [''],
+                ['COMPARACIÓN'],
+                ['Coincidencias encontradas:', document.getElementById('total-matches').textContent],
+                ['Sin coincidencia:', document.getElementById('total-no-matches').textContent],
+                [''],
+                ['FORMATO APLICADO EN ASISTENCIA:'],
+                ['1. D → D. cuando hay F en la misma fila'],
+                ['2. Celdas vacías → F cuando hay contenido en otras columnas'],
+                ['3. Cuando se asigna F por defecto, también D → D.'],
+                [''],
+                ['NOMBRES DUPLICADOS DETECTADOS:'],
+                ['Nombre', 'Veces que aparece']
+            ];
+            
+            // Agregar nombres duplicados
+            for (const [nombre, count] of Object.entries(duplicateNames)) {
+                statsData.push([nombre, count]);
+            }
+            
+            // Crear hojas de cálculo
+            const worksheet = XLSX.utils.aoa_to_sheet(exportData);
+            const statsWorksheet = XLSX.utils.aoa_to_sheet(statsData);
+            
+            // Ajustar anchos de columnas
+            const wscols = [
+                {wch: 5},   // #
+                {wch: 15},  // Col J
+                {wch: 15},  // Col K
+                {wch: 30},  // Nombre
+                {wch: 8},   // E
+                {wch: 8},   // F
+                {wch: 8},   // G
+                {wch: 8},   // H
+                {wch: 8},   // I
+                {wch: 8},   // J
+                {wch: 8},   // K
+                {wch: 15},  // Estado
+                {wch: 12}   // ¿Duplicado?
+            ];
+            worksheet['!cols'] = wscols;
+            
+            // Crear libro de trabajo
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Resultados');
+            XLSX.utils.book_append_sheet(workbook, statsWorksheet, 'Estadísticas');
+            
+            // Generar nombre de archivo con fecha
+            const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+            const fileName = `DLUXE_Resultados_${dateStr}.xlsx`;
+            
+            // Descargar archivo
+            XLSX.writeFile(workbook, fileName);
+            
+            // Mostrar confirmación
+            setTimeout(() => {
+                alert(`Archivo "${fileName}" descargado exitosamente.\n\nEl archivo contiene:\n1. Hoja "Resultados" con todos los datos\n2. Hoja "Estadísticas" con análisis completo\n\nNOTA: Los datos de asistencia ya tienen aplicado el formato especial (D. y F por defecto).`);
+            }, 500);
+        }
+        
+        // Inicializar la aplicación
+        document.addEventListener('DOMContentLoaded', function() {
+            // Enfocar el campo de contraseña al cargar
+            passwordInput.focus();
+            
+            // Mostrar información sobre la contraseña
+            console.log("Algoritmo NoAs - Comparador de Nómina y Asistencia");
+            console.log("Contraseña requerida para acceder: dluxe/");
+            console.log("Funciones de formato especial aplicadas automáticamente a los datos de asistencia.");
+            console.log("Reglas aplicadas:");
+            console.log("1. D → D. cuando hay F en la misma fila");
+            console.log("2. Celdas vacías → F cuando hay contenido en otras columnas");
+            console.log("3. Cuando se asigna F por defecto, también D → D.");
+        });
+    </script>
+</body>
+</html>
